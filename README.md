@@ -5,6 +5,13 @@
 [![tests](https://github.com/mscheltienne/sphinxcontrib-pydantic/actions/workflows/pytest.yaml/badge.svg?branch=main)](https://github.com/mscheltienne/sphinxcontrib-pydantic/actions/workflows/pytest.yaml)
 [![examples](https://github.com/mscheltienne/sphinxcontrib-pydantic/actions/workflows/examples.yaml/badge.svg?branch=main)](https://github.com/mscheltienne/sphinxcontrib-pydantic/actions/workflows/examples.yaml)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mscheltienne/sphinxcontrib-pydantic/main/assets/logo-dark.svg">
+    <img alt="sphinxcontrib-pydantic" src="https://raw.githubusercontent.com/mscheltienne/sphinxcontrib-pydantic/main/assets/logo-light.svg" width="420">
+  </picture>
+</p>
+
 # sphinxcontrib-pydantic
 
 A Sphinx extension for documenting Pydantic models in your documentation.
