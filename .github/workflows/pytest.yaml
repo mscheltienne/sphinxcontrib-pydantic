@@ -27,7 +27,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
@@ -36,7 +36,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync -q --no-default-groups --group test
       - run: pytest tests --cov=sphinxcontrib.pydantic --cov-report=xml --cov-config=pyproject.toml
-      - uses: codecov/codecov-action@v6
+      - uses: codecov/codecov-action@v7
         if: ${{ github.repository == 'mscheltienne/sphinxcontrib-pydantic' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -50,7 +50,7 @@ jobs:
     name: pip pre-release - py${{ matrix.python-version }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
@@ -63,7 +63,7 @@ jobs:
           uv pip install -q --upgrade --prerelease allow git+https://github.com/pydantic/pydantic
           uv pip install -q --upgrade --prerelease allow git+https://github.com/sphinx-doc/sphinx
       - run: pytest tests --cov=template --cov-report=xml --cov-config=pyproject.toml
-      - uses: codecov/codecov-action@v6
+      - uses: codecov/codecov-action@v7
         if: ${{ github.repository == 'mscheltienne/sphinxcontrib-pydantic' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
