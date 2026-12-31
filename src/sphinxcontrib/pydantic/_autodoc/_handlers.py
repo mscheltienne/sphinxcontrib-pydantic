@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sphinx.util import logging
 
+from pydantic import BaseModel
 from sphinxcontrib.pydantic._inspection import (
     filter_mappings_by_field,
     get_field_info,
@@ -94,8 +95,8 @@ _PYDANTIC_BASE_CLASSES: tuple[str, ...] = ("BaseModel", "SQLModel")
 def is_pydantic_base_member(obj: Any) -> bool:
     """Check if a member is inherited from a Pydantic/SQLModel base class.
 
-    This checks the ``__qualname__`` attribute to determine if the member
-    is defined on BaseModel, SQLModel, or their parent classes. Methods
+    This checks for methods defined on BaseModel or SQLModel, including
+    functions assigned directly to BaseModel from other classes. Methods
     inherited from these base classes have Markdown-style docstrings that
     cause cross-reference warnings when processed by Sphinx.
 
@@ -109,17 +110,19 @@ def is_pydantic_base_member(obj: Any) -> bool:
     bool
         True if the member is from a Pydantic/SQLModel base class.
     """
-    # Get qualname, handling classmethods/staticmethods which wrap the function
-    qualname = getattr(obj, "__qualname__", "")
-    if hasattr(obj, "__func__"):  # classmethod/staticmethod wrapper
-        qualname = getattr(obj.__func__, "__qualname__", "")
+    obj = getattr(obj, "__func__", obj)
+    # A project may define its own class named BaseModel or SQLModel.
+    module = getattr(obj, "__module__", None)
+    if not isinstance(module, str) or not module.startswith(("pydantic.", "sqlmodel.")):
+        return False
 
-    # Check if defined on known Pydantic/SQLModel base classes
+    qualname = getattr(obj, "__qualname__", "")
     for base in _PYDANTIC_BASE_CLASSES:
         if qualname.startswith(f"{base}."):
             return True
 
-    return False
+    # Methods such as __rich_repr__ retain Representation's qualified name.
+    return BaseModel.__dict__.get(getattr(obj, "__name__", None)) is obj
 
 
 def should_skip_member(
@@ -151,12 +154,8 @@ def should_skip_member(
     bool | None
         True to skip, False to include, None to use default behavior.
     """
-    # Don't override if already decided to skip
-    if skip:
-        return None
-
-    # Skip Pydantic internal attributes regardless of their documented type
-    # (they can appear as 'attribute', 'class', or other types)
+    # Explicitly exclude Pydantic internals even when autodoc sets skip=True.
+    # Returning None lets later handlers opt them back in.
     if is_pydantic_internal(name):
         return True
 
@@ -513,6 +512,7 @@ def register_autodoc_handlers(app: Sphinx) -> None:
     app : Sphinx
         The Sphinx application instance.
     """
-    app.connect("autodoc-skip-member", autodoc_skip_member)
+    # Sphinx uses the first non-None result. Run before Napoleon (priority 500).
+    app.connect("autodoc-skip-member", autodoc_skip_member, priority=400)
     app.connect("autodoc-process-docstring", autodoc_process_docstring)
     app.connect("autodoc-process-signature", autodoc_process_signature)
