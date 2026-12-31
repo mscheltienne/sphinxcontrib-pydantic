@@ -291,6 +291,44 @@ class TestAutodocWithSettings:
 class TestInheritedMembersSkipping:
     """Tests for skipping inherited BaseModel/SQLModel members."""
 
+    def test_napoleon_keeps_only_user_defined_special_methods(
+        self,
+        make_app: Callable[..., SphinxTestApp],
+        tmp_path: Path,
+        parse_html: Callable[[str], BeautifulSoup],
+    ) -> None:
+        """Napoleon must not re-include special methods inherited from BaseModel."""
+        srcdir = tmp_path / "src"
+        srcdir.mkdir()
+        (srcdir / "conf.py").write_text(
+            'extensions = ["sphinx.ext.autodoc", "sphinx.ext.napoleon", '
+            '"sphinxcontrib.pydantic"]\n'
+            "napoleon_include_special_with_doc = True\n"
+            # Exercise member selection without Napoleon's docstring parsers.
+            "napoleon_numpy_docstring = False\n"
+            "napoleon_google_docstring = False\n"
+        )
+        (srcdir / "index.rst").write_text(
+            ".. autoclass:: tests.assets.models.inheritance.ModelWithSpecialMethod\n"
+            "   :members:\n"
+            "   :inherited-members: BaseModel\n"
+        )
+
+        app = make_app(srcdir=srcdir)
+        app.build()
+        assert app.statuscode == 0
+        soup = parse_html((app.outdir / "index.html").read_text(encoding="utf-8"))
+        methods = {
+            sig["id"].split(".")[-1] for sig in soup.select("dl.py.method dt.sig[id]")
+        }
+        assert "__str__" in methods
+        assert "validate_base_field" in methods
+        assert "__copy__" not in methods
+        assert "__deepcopy__" not in methods
+        assert "__get_pydantic_json_schema__" not in methods
+        assert "__repr_name__" not in methods
+        assert "__rich_repr__" not in methods
+
     def test_autoclass_with_inherited_members_skips_basemodel_methods(
         self,
         make_app: Callable[..., SphinxTestApp],

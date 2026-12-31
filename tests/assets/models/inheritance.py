@@ -27,6 +27,14 @@ class ChildModelSimple(BaseModelWithValidator):
     """Field defined on child class."""
 
 
+class ModelWithSpecialMethod(ChildModelSimple):
+    """Model with a documented special method."""
+
+    def __str__(self) -> str:
+        """Return the base field."""
+        return self.base_field
+
+
 class ChildModelWithOwnValidator(BaseModelWithValidator):
     """Child model with its own validator."""
 
